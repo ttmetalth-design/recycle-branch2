@@ -4638,6 +4638,22 @@ function CustomersTab({ customers, setCustomers }) {
     <div style={{ display: "flex", flexDirection: "column", height: "calc(100vh - 80px)" }}>
       <div style={{ flexShrink: 0 }}>
       <Header title="ข้อมูลลูกค้า" subtitle={`รายชื่อลูกค้าและผู้ส่งของรีไซเคิล | ทั้งหมด ${customers.length} รายการ`}>
+        <button style={btnSecondary} onClick={() => {
+          const rows = [
+            ["รหัสลูกค้า", "ชื่อ-นามสกุล", "เลขบัตรประชาชน/ภาษี", "โทรศัพท์", "Line", "อีเมล", "ที่อยู่", "จำนวนครั้งส่งของ"],
+            ...filtered.map((c) => [
+              c.id,
+              c.name,
+              c.taxId || "",
+              c.phone || "",
+              c.line || "",
+              c.email || "",
+              c.address || "",
+              c.deliveries || 0,
+            ]),
+          ];
+          exportExcel(rows, "รายชื่อลูกค้า.xlsx", "ลูกค้า");
+        }}><FileSpreadsheet size={16} /> ส่งออก Excel</button>
         <button style={btnSecondary} onClick={() => setImportModal(true)}><FileSpreadsheet size={16} /> นำเข้าจาก Excel</button>
         <button style={btnPrimary} onClick={openAdd}><Plus size={16} /> เพิ่มลูกค้า</button>
       </Header>
@@ -5012,24 +5028,15 @@ const { paged, page, setPage, totalPages, total, start, end } = usePagination(fi
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "10px 0" }}>
         <span style={{ fontSize: 13, color: "#6b7280" }}>เลือกช่วงพิมพ์:</span>
-        <datalist id="range-po-list">
-          {sortedForRange.map((po) => <option key={po.id} value={po.id} />)}
-        </datalist>
-        <input
-          list="range-po-list"
-          style={{ ...inputStyle, width: 160, fontSize: 12 }}
-          value={rangeFrom}
-          onChange={(e) => setRangeFrom(e.target.value)}
-          placeholder="จากเลขที่..."
-        />
+        <select style={{ ...inputStyle, width: 160, fontSize: 12 }} value={rangeFrom} onChange={(e) => setRangeFrom(e.target.value)}>
+          <option value="">จากเลขที่...</option>
+          {sortedForRange.map((po) => <option key={po.id} value={po.id}>{po.id}</option>)}
+        </select>
         <span style={{ fontSize: 13, color: "#6b7280" }}>ถึง</span>
-        <input
-          list="range-po-list"
-          style={{ ...inputStyle, width: 160, fontSize: 12 }}
-          value={rangeTo}
-          onChange={(e) => setRangeTo(e.target.value)}
-          placeholder="ถึงเลขที่..."
-        />
+        <select style={{ ...inputStyle, width: 160, fontSize: 12 }} value={rangeTo} onChange={(e) => setRangeTo(e.target.value)}>
+          <option value="">ถึงเลขที่...</option>
+          {sortedForRange.map((po) => <option key={po.id} value={po.id}>{po.id}</option>)}
+        </select>
         <button style={btnSecondary} onClick={selectRange} disabled={!rangeFrom || !rangeTo}>
           <CheckCircle2 size={14} /> เลือกช่วงนี้
         </button>
@@ -5481,19 +5488,19 @@ function PurchasePrintContent({ po, customer, products, companySettings }) {
   const vat = subtotal * ((Number(po.vatRate) || 0) / 100);
   const total = subtotal + vat;
   const primaryColor = cs.primaryColor || "#1B3A6B";
-  const thCompact = { ...thStyle, padding: "4px 10px", fontSize: 12 };
-  const tdCompact = { ...tdStyle, padding: "4px 10px", fontSize: 12 };
+  const thCompact = { ...thStyle, padding: "4px 12px" };
+  const tdCompact = { ...tdStyle, padding: "4px 12px" };
 
   return (
-    <div style={{ background: "#fff", padding: "14px", border: "1px solid #e5e7eb", borderRadius: 8, fontFamily: "'Noto Sans Thai', sans-serif", fontSize: 12 }}>
+    <div style={{ background: "#fff", padding: "16px", border: "1px solid #e5e7eb", borderRadius: 8, fontFamily: "'Noto Sans Thai', sans-serif", fontSize: 12 }}>
       {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: `2px solid ${primaryColor}`, paddingBottom: 10, marginBottom: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: `2px solid ${primaryColor}`, paddingBottom: 12, marginBottom: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {cs.logo && (
-            <img src={cs.logo} alt="logo" style={{ height: 52, maxWidth: 100, objectFit: "contain" }} />
+            <img src={cs.logo} alt="logo" style={{ height: 60, maxWidth: 120, objectFit: "contain" }} />
           )}
           <div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: primaryColor }}>{cs.name || "Ttm@นครสวรรค์"}</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: primaryColor }}>{cs.name || "Ttm@นครสวรรค์"}</div>
             {cs.nameEn && <div style={{ fontSize: 12, color: "#6b7280" }}>{cs.nameEn}</div>}
             {cs.taxId && <div style={{ fontSize: 12, color: "#6b7280" }}>เลขผู้เสียภาษี: {cs.taxId}</div>}
             {cs.address && <div style={{ fontSize: 12, color: "#6b7280" }}>{cs.address}</div>}
@@ -5504,37 +5511,40 @@ function PurchasePrintContent({ po, customer, products, companySettings }) {
           <div style={{ fontSize: 16, fontWeight: 700, color: primaryColor }}>{cs.purchaseTitle || "ใบรับสินค้า"}</div>
           <div style={{ fontSize: 12, color: "#6b7280" }}>เลขที่: {po.id}</div>
           <div style={{ fontSize: 12, color: "#6b7280" }}>วันที่: {po.date}</div>
-          <div style={{ fontSize: 12, marginTop: 2 }}>
-            สถานะ: <span style={{ fontWeight: 600, color: "#1B3A6B" }}>{po.status || "รออนุมัติ"}</span>
+          <div style={{ fontSize: 12, marginTop: 4 }}>
+            สถานะ: <span style={{ fontWeight: 600, color: po.status === "อนุมัติแล้ว" ? "#1B3A6B" : po.status === "ยกเลิก" ? "#2456A4" : "#1B3A6B" }}>{po.status || "รออนุมัติ"}</span>
           </div>
         </div>
       </div>
 
-      <div style={{ marginBottom: 12, fontSize: 12 }}>
-        <div style={{ fontWeight: 600, marginBottom: 2 }}>ข้อมูลผู้ขาย/ผู้ส่งสินค้า</div>
+      <div style={{ marginBottom: 16, fontSize: 13 }}>
+        <div style={{ fontWeight: 600, marginBottom: 4 }}>ข้อมูลผู้ขาย/ผู้ส่งสินค้า</div>
         <div>{customer?.name}</div>
-        {customer?.address && <div style={{ color: "#6b7280" }}>{customer.address}</div>}
-        <div style={{ color: "#6b7280" }}>โทร: {customer?.phone}{customer?.taxId ? ` | เลขผู้เสียภาษี: ${customer.taxId}` : ""}</div>
+        <div style={{ color: "#6b7280" }}>{customer?.address}</div>
+        <div style={{ color: "#6b7280" }}>โทร: {customer?.phone} | เลขผู้เสียภาษี: {customer?.taxId}</div>
         {po.vehiclePlate && (
-          <div style={{ color: "#374151" }}>🚛 ทะเบียนรถ: <strong>{po.vehiclePlate}</strong></div>
+          <div style={{ marginTop: 4, color: "#374151" }}>
+            🚛 ทะเบียนรถ: <strong>{po.vehiclePlate}</strong>
+          </div>
         )}
         {(() => {
           const b = (customer?.bankAccounts || []).find((x) => x.id === po.receivingCustomerBankId);
           if (!b) return null;
           return (
-            <div style={{ marginTop: 4, padding: "4px 8px", background: "#f9fafb", borderRadius: 4, border: "1px solid #e5e7eb" }}>
-              <span style={{ fontWeight: 600 }}>บัญชีรับเงิน: </span>
-              <span style={{ color: "#1B3A6B" }}>{b.bankName} — {b.accountNo} ({b.accountName})</span>
+            <div style={{ marginTop: 8, padding: "8px 10px", background: "#f9fafb", borderRadius: 6, border: "1px solid #e5e7eb" }}>
+              <div style={{ fontWeight: 600, fontSize: 11, marginBottom: 4, color: "#374151" }}>บัญชีธนาคารที่ใช้รับเงิน</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#1B3A6B" }}>
+                {b.bankName} — {b.accountNo} ({b.accountName})
+              </div>
             </div>
           );
         })()}
       </div>
 
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, tableLayout: "fixed" }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11, tableLayout: "fixed" }}>
         <thead>
           <tr style={{ background: primaryColor + "22" }}>
-            <th style={{ ...thCompact, color: primaryColor, width: "5%", textAlign: "center" }}>ลำดับ</th>
-            <th style={{ ...thCompact, color: primaryColor, width: "40%" }}>สินค้า</th>
+            <th style={{ ...thCompact, color: primaryColor, width: "45%" }}>สินค้า</th>
             <th style={{ ...thCompact, color: primaryColor, textAlign: "right", width: "18%" }}>จำนวนสุทธิ</th>
             <th style={{ ...thCompact, color: primaryColor, textAlign: "right", width: "18%" }}>ราคา/หน่วย</th>
             <th style={{ ...thCompact, color: primaryColor, textAlign: "right", width: "19%" }}>จำนวนเงิน</th>
@@ -5547,8 +5557,7 @@ function PurchasePrintContent({ po, customer, products, companySettings }) {
             const discountPct = Number(it.discountPct) || 0;
             const amount = net * (Number(it.price) || 0) * (1 - discountPct / 100);
             return (
-              <tr key={idx} style={{ background: idx % 2 === 1 ? "#fafafa" : "#fff" }}>
-                <td style={{ ...tdCompact, textAlign: "center", color: "#6b7280" }}>{idx + 1}</td>
+              <tr key={idx}>
                 <td style={{ ...tdCompact, wordBreak: "break-word" }}>{p.name}</td>
                 <td style={{ ...tdCompact, textAlign: "right" }}>{fmt(net)} {p.unit}</td>
                 <td style={{ ...tdCompact, textAlign: "right" }}>{fmt(it.price)}</td>
@@ -5567,7 +5576,7 @@ function PurchasePrintContent({ po, customer, products, companySettings }) {
             const unit = po.items[0] ? (products.find(p=>p.id===po.items[0].productId)?.unit || "") : "";
             return (
               <tr style={{ background: "#f9fafb" }}>
-                <td colSpan={2} style={{ ...tdCompact, fontWeight: 700, color: "#374151" }}>รวมทั้งหมด</td>
+                <td style={{ ...tdCompact, fontWeight: 700, color: "#374151" }}>รวมทั้งหมด</td>
                 <td style={{ ...tdCompact, textAlign: "right", fontWeight: 700 }}>{fmt(totalNet)} {unit}</td>
                 <td style={{ ...tdCompact }}></td>
                 <td style={{ ...tdCompact }}></td>
@@ -5576,18 +5585,18 @@ function PurchasePrintContent({ po, customer, products, companySettings }) {
           })()}
           {po.vatRate > 0 && (
             <tr>
-              <td colSpan={4} style={{ ...tdCompact, textAlign: "right" }}>ยอดก่อน VAT</td>
-              <td style={{ ...tdCompact, textAlign: "right" }}>{fmt(subtotal)} บาท</td>
+              <td colSpan={3} style={{ ...tdCompact, textAlign: "right", fontSize: 11 }}>ยอดก่อน VAT</td>
+              <td style={{ ...tdCompact, textAlign: "right", fontSize: 11 }}>{fmt(subtotal)} บาท</td>
             </tr>
           )}
           {po.vatRate > 0 && (
             <tr>
-              <td colSpan={4} style={{ ...tdCompact, textAlign: "right", color: "#1E4D8C" }}>VAT {po.vatRate}%</td>
-              <td style={{ ...tdCompact, textAlign: "right", color: "#1E4D8C" }}>+{fmt(vat)} บาท</td>
+              <td colSpan={3} style={{ ...tdCompact, textAlign: "right", fontSize: 11, color: "#1E4D8C" }}>VAT {po.vatRate}%</td>
+              <td style={{ ...tdCompact, textAlign: "right", fontSize: 11, color: "#1E4D8C" }}>+{fmt(vat)} บาท</td>
             </tr>
           )}
           <tr style={{ background: "#f0fdf4" }}>
-            <td colSpan={4} style={{ ...tdCompact, textAlign: "right", fontWeight: 700, fontSize: 13 }}>จำนวนเงินสุทธิ</td>
+            <td colSpan={3} style={{ ...tdCompact, textAlign: "right", fontWeight: 700, fontSize: 13 }}>จำนวนเงินสุทธิ</td>
             <td style={{ ...tdCompact, textAlign: "right", fontWeight: 700, fontSize: 13, color: "#1B3A6B" }}>{fmt(total)}</td>
           </tr>
         </tfoot>
@@ -5596,33 +5605,33 @@ function PurchasePrintContent({ po, customer, products, companySettings }) {
       <div style={{ pageBreakInside: "avoid", pageBreakBefore: "auto" }}>
 
         {cs.footerNote && (
-          <div style={{ marginTop: 8, padding: "5px 10px", background: "#f9fafb", borderRadius: 4, fontSize: 12, color: "#6b7280" }}>
+          <div style={{ marginTop: 8, padding: "6px 10px", background: "#f9fafb", borderRadius: 6, fontSize: 11, color: "#6b7280" }}>
             {cs.footerNote}
           </div>
         )}
 
         {cs.showSignature !== false && (
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 20, fontSize: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 24, fontSize: 11 }}>
             <div style={{ textAlign: "center", width: "45%" }}>
-              <div style={{ borderTop: "1px solid #9ca3af", paddingTop: 4 }}>ผู้รับสินค้า</div>
+              <div style={{ borderTop: "1px solid #9ca3af", paddingTop: 6 }}>ผู้รับสินค้า</div>
             </div>
             <div style={{ textAlign: "center", width: "45%" }}>
-              <div style={{ borderTop: "1px solid #9ca3af", paddingTop: 4 }}>ผู้ส่งสินค้า / ลูกค้า</div>
+              <div style={{ borderTop: "1px solid #9ca3af", paddingTop: 6 }}>ผู้ส่งสินค้า / ลูกค้า</div>
             </div>
           </div>
         )}
 
         {(po.payments || []).length > 0 && (
-          <div style={{ marginTop: 10, borderTop: "1px dashed #d1d5db", paddingTop: 6 }}>
-            <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 2 }}>รายละเอียดช่องทางการชำระเงิน</div>
-            <div style={{ fontSize: 12, color: "#6b7280", marginBottom: 4 }}>
+          <div style={{ marginTop: 16, borderTop: "1px dashed #d1d5db", paddingTop: 10 }}>
+            <div style={{ fontWeight: 600, fontSize: 11, marginBottom: 4 }}>รายละเอียดช่องทางการชำระเงิน</div>
+            <div style={{ fontSize: 11, color: "#6b7280", marginBottom: 6 }}>
               ช่องทางชำระเงิน: {po.paymentMethod || "-"}
               {(() => {
                 const b = (customer?.bankAccounts || []).find((x) => x.id === po.receivingCustomerBankId);
                 return b ? ` — บัญชีรับเงิน: ${b.bankName} ${b.accountNo} (${b.accountName})` : "";
               })()}
             </div>
-            <div style={{ textAlign: "right", fontSize: 12, fontWeight: 600 }}>
+            <div style={{ textAlign: "right", fontSize: 11, fontWeight: 600 }}>
               ชำระแล้วทั้งหมด: {fmt((po.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0))} บาท
               {" / "}คงเหลือ: {fmt(total - (po.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0))} บาท
             </div>
