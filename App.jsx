@@ -7878,7 +7878,11 @@ function PaymentsTab({ purchases, setPurchases, sales, setSales, customers, setC
                 <td style={tdStyle}>{r.kind === "expense" ? r.vendorLabel : custName(r.customerId)}</td>
                 <td style={{ ...tdStyle, textAlign: "right" }}>฿{fmt(r.total)}</td>
                 <td style={{ ...tdStyle, textAlign: "right", color: "#1B3A6B" }}>฿{fmt(r.paid)}</td>
-                <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: r.payStatus === "paid" ? "#1B3A6B" : r.kind === "sale" ? "#185fa5" : "#1E4D8C" }}>฿{fmt(r.payStatus === "paid" ? 0 : r.remaining)}</td>
+                <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: r.remaining < -0.01 ? "#dc2626" : r.payStatus === "paid" ? "#1B3A6B" : r.kind === "sale" ? "#185fa5" : "#1E4D8C" }}>
+                  {r.remaining < -0.01
+                    ? <span title="จ่ายเกินยอดบิล">-฿{fmt(Math.abs(r.remaining))} ⚠️</span>
+                    : `฿${fmt(r.payStatus === "paid" ? 0 : r.remaining)}`}
+                </td>
 
                 {["unpaid-purchase","unpaid-sale","unpaid-expense"].includes(activeView) && (
                   <td style={{ ...tdStyle, textAlign: "center" }}>
